@@ -92,6 +92,7 @@ td{font-family:var(--f-mono)} td:first-child{font-family:var(--f-body);color:var
           <button class="v" type="button" data-view="docks">Loading docks</button>
           <button class="v" type="button" data-view="section">ASRS x-ray</button>
           <button class="v" type="button" data-view="plan">Plan view</button>
+          <button class="v" type="button" data-view="cranes">Stacker cranes</button>
         </div>
       </section>
       <section>
@@ -325,6 +326,19 @@ extrude(MAIN,OPS-.9,OPS-.3,M.slab,M.slab,'main',inside);
       for(let f=0;f<6;f++)for(let k=0;k<4;k++){const j=f*4+k;uv.setXY(j,uv.getX(j)*dims[f][0]/2.6,uv.getY(j)*dims[f][1]/4.1);}
       const m=new THREE.Mesh(g,M.rack); m.position.set(X((a+b)/2),(R0+R1)/2,Z((y0+y1)/2)); m.castShadow=true; inside.add(m); reg(m,'rack'); }); });
   box((900-200)*S,1.2,(1105-1062)*S,X(550),OPS+1,Z(1083),M.steel,'rack',inside);   // transfer conveyor between the two rack halves
+  // stacker cranes: one per aisle, parked at the aisle ends either side of the transfer conveyor (upper floor plan)
+  const CM=new THREE.MeshStandardMaterial({color:new THREE.Color(0x0b2a6b).convertSRGBToLinear(),roughness:.5,metalness:.2}), PAL=new THREE.MeshStandardMaterial({color:0xc9a46a,roughness:.8});
+  const H=R1-R0;
+  function crane(px,py,dir){ const g=new THREE.Group(); g.position.set(X(px),0,Z(py)); inside.add(g);
+    const add=(w,h,d,x,y,z,m)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||CM);b.position.set(x,y,z);b.castShadow=true;g.add(b);reg(b,'crane');};
+    add(.9,.6,4.2,0,R0+.3,0);                        // bottom carriage on the floor rail
+    add(.5,H,.7,0,R0+H/2,-dir*1.3);                  // mast
+    add(.4,.4,3.4,0,R1+.2,0);                        // top guide
+    add(.55,1.8,.9,0,R0+1.5,dir*1.5,M.steel);        // control cabinet
+    const y=R0+3+Math.random()*(H-8);                // lifting carriage at a random height
+    add(1.15,1.5,1.25,0,y,-dir*.4); add(1.0,1.1,1.15,0,y+1.3,-dir*.4,PAL); }
+  [[185,495,5,1028,-1],[520,830,5,1028,-1],[185,495,5,1130,1],[520,940,6,1130,1]].forEach(([x0,x1,n,py,dir])=>{
+    const p=(x1-x0)/n; for(let i=0;i<n;i++) crane(x0+(i+.5)*p,py,dir); });
 }
 extrude([[160,1150],[505,1150],[505,1730],[845,1730],[845,1835],[160,1835]],DOCK,DOCK+7.5,M.cold,M.cold,'cold',inside);
 
@@ -381,6 +395,7 @@ function truck(px,py,cab,rotY){ const g=new THREE.Group();
 const INFO={
   main:{n:'ASRS warehouse',r:[['Plan (scaled)','≈ 80 m × 162 m'],['Footprint (est.)','≈ 12,800 m²'],['Height to roof (est.)','≈ 47.5 m'],['ASRS rack height','31.2 m (31,195 mm)'],['Grid across','10 + 10 + 12 × 5 m'],['Roof','2° pitch, falls west']],p:'A single high-bay ASRS block. The racking runs north–south, in two halves either side of a transfer conveyor.'},
   rack:{n:'ASRS racking',r:[['Rack height','31.2 m'],['Starts at (est.)','≈ 11 m, above the operations level'],['Crane aisles (plan)','21'],['Clear to roof truss','2 m']],p:'Racking as drawn on the upper floor plan, shown as solid blocks. Pallet positions follow the brief (53,000).'},
+  crane:{n:'Stacker cranes',r:[['Cranes (plan)','21: 10 north, 11 south'],['Arrangement','One per aisle'],['Parked at','Transfer conveyor, mid-building'],['Lift height','≈ 31 m']],p:'The upper floor plan shows each crane at the end of its aisle, either side of the transfer conveyor that runs across the building beside the lift core. In operation they travel the full aisle.'},
   ops:{n:'Operations level',r:[['Height','10 m (Section A-A)'],['Dock floor (est.)','≈ 1.2 m above the apron'],['Mezzanine','Floor at about 6 m (two 3 m dims)']],p:'Receiving, goods-to-person picking and dispatch sit under the ASRS. Conveyors and lifts link the levels.'},
   cold:{n:'Cold storage',r:[['Level','GF'],['Zone (scaled)','≈ 2,900 m²'],['Room height (est.)','≈ 7.5 m']],p:'The zone outlined in blue on the GF plan. Section A-A marks the rooms on this side as cold storage.'},
   canopy:{n:'Dock canopies',r:[['Height (est.)','≈ 9 m'],['Depth (east)','≈ 12 m'],['Roof','Falls towards the building']],p:'They run along the east docks and over the parking on the north side.'},
@@ -411,7 +426,7 @@ canvas.addEventListener('pointerup',e=>{ if(!down||Math.hypot(e.clientX-down[0],
 const LABELS=[['ASRS warehouse','≈ 47.5 m',560,50,1150,0],['Operations level','10 m',330,7,1935,0],['Loading docks','east face',1000,3,1420,0],
   ['Dock canopy','≈ 9 m',985,11,650,0],['Covered car park','',800,4.5,2180,0],['Covered car park','',600,4.5,205,0],['Lorry waiting','6 bays',1268,2,2110,0],
   ['Guard house','',1365,5,1622,0],['Ingress / egress','',1420,1.5,1720,0],['Utility block','',825,6.5,152,0],['Jalan Astana','',1272,1,700,0],
-  ['Lift core','',892,46,985,0],['Rooftop solar','illustrative',420,50,800,-1],['ASRS racking','31.2 m',340,34,700,1],['Cold storage','GF',330,10,1500,1],['Transfer conveyor','',700,13,1083,1]];
+  ['Lift core','',892,46,985,0],['Rooftop solar','illustrative',420,50,800,-1],['ASRS racking','31.2 m',340,34,700,1],['Cold storage','GF',330,10,1500,1],['Transfer conveyor','',700,13,1083,1],['Stacker cranes','21, one per aisle',560,44.5,1080,1]];
 const tagsEl=document.getElementById('tags');
 const tags=LABELS.map(([t,s,px,h,py,xr])=>{const el=document.createElement('div');el.className='tag';el.innerHTML=t+(s?`<small>${s}</small>`:'');tagsEl.appendChild(el);return {el,xr,v:new THREE.Vector3(X(px),h,Z(py))};});
 const tmp=new THREE.Vector3();
@@ -440,6 +455,7 @@ const VIEWS={
   docks:{p:[X(1450),62,Z(640)],t:[X(930),4,Z(1300)]},
   section:{p:[X(1500),95,Z(2700)],t:[X(560),22,Z(1180)],x:true},
   plan:{p:[X(800),390,Z(1172)],t:[X(800),0,Z(1170)]},
+  cranes:{p:[X(1010),52,Z(1083)],t:[X(380),20,Z(1083)],x:true},
 };
 let anim=null;
 function go(name,instant){ const v=VIEWS[name]; const p1=new THREE.Vector3(...v.p),t1=new THREE.Vector3(...v.t);
